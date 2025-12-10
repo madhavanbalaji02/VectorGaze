@@ -1,0 +1,8 @@
+# VisionGuard Configuration
+# Add this to your terminal when starting Streamlit to increase upload limits
+
+[server]
+maxUploadSize = 500
+
+[browser]
+gatherUsageStats = false

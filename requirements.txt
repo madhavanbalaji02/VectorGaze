@@ -1,0 +1,10 @@
+streamlit>=1.28.0
+opencv-python>=4.8.0
+lancedb>=0.3.0
+sentence-transformers>=2.2.0
+transformers>=4.35.0
+torch>=2.1.0
+pillow>=10.0.0
+einops>=0.7.0
+timm>=0.9.0
+pyarrow>=14.0.0
