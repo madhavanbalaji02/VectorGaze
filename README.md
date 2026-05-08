@@ -280,7 +280,7 @@ This project is created for educational and portfolio purposes.
 ## 👨‍💻 Author
 
 **Madhavan Balaji**  
-Staff Computer Vision Engineer @ Amazon Robotics  
+Student @ Indiana University  
 *Building the future of edge AI safety systems*
 
 ---
