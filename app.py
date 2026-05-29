@@ -29,6 +29,7 @@ from analytics import (
     init_db, start_session, end_session,
     get_recent_sessions, get_violations_over_time, get_violations_by_query,
 )
+from video_player import render_video_player
 
 # ─────────────────────────── PAGE CONFIG ────────────────────────────
 st.set_page_config(
@@ -858,12 +859,15 @@ def main():
     render_sidebar(processor, db, detector)
 
     # Tabs
-    t_monitor, t_analytics, t_settings = st.tabs([
-        "🎥 Live Monitor", "📊 Analytics", "⚙️ Settings",
+    t_monitor, t_player, t_analytics, t_settings = st.tabs([
+        "🎥 Live Monitor", "🎬 Video Player", "📊 Analytics", "⚙️ Settings",
     ])
 
     with t_monitor:
         tab_monitor(processor, db, judge, detector)
+
+    with t_player:
+        render_video_player(processor, db, judge, detector)
 
     with t_analytics:
         tab_analytics()
