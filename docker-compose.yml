@@ -1,0 +1,17 @@
+version: "3.9"
+
+services:
+  visionguard:
+    build: .
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./data:/app/data          # LanceDB + SQLite + uploaded videos
+      - ./.streamlit:/app/.streamlit
+    environment:
+      - STREAMLIT_SERVER_MAX_UPLOAD_SIZE=500
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 6g

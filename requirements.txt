@@ -1,10 +1,30 @@
-streamlit>=1.28.0
-opencv-python>=4.8.0
-lancedb>=0.3.0
-sentence-transformers>=2.2.0
-transformers>=4.35.0
+# VisionGuard — Production dependencies
+# Python 3.10+
+
+# UI
+streamlit>=1.28.0,<3.0.0
+
+# Vision / ML core
+opencv-python>=4.8.0,<5.0.0
 torch>=2.1.0
-pillow>=10.0.0
-einops>=0.7.0
-timm>=0.9.0
-pyarrow>=14.0.0
+torchvision>=0.16.0
+sentence-transformers>=2.2.0,<4.0.0
+transformers>=4.35.0,<5.0.0
+pillow>=10.0.0,<12.0.0
+einops>=0.7.0,<1.0.0
+timm>=0.9.0,<2.0.0
+
+# Vector database
+lancedb>=0.3.0,<2.0.0
+pyarrow>=14.0.0,<18.0.0
+
+# Person detection (bounding boxes)
+ultralytics>=8.0.0,<10.0.0
+
+# PDF reports
+reportlab>=4.0.0,<5.0.0
+
+# Numerical
+numpy>=1.24.0,<3.0.0
+
+# Note: sqlite3, smtplib, urllib.request are Python stdlib (no install needed)

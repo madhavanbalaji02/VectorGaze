@@ -44,13 +44,16 @@ class VideoProcessor:
         Args:
             model_name: SentenceTransformer model identifier
         """
-        # Detect available device (MPS for Apple Silicon, fallback to CPU)
-        if torch.backends.mps.is_available():
+        # Cross-platform device selection: CUDA > MPS > CPU
+        if torch.cuda.is_available():
+            self.device = "cuda"
+            print("✓ Using CUDA (NVIDIA GPU) acceleration")
+        elif torch.backends.mps.is_available():
             self.device = "mps"
-            print("✓ Using MPS (Metal) acceleration")
+            print("✓ Using MPS (Apple Silicon) acceleration")
         else:
             self.device = "cpu"
-            print("⚠ MPS unavailable, using CPU")
+            print("⚠ No GPU detected, using CPU")
         
         # Load CLIP model for vision-language embeddings
         # Why CLIP? It's trained on 400M image-text pairs, enabling zero-shot classification
@@ -84,7 +87,8 @@ class VideoProcessor:
     def extract_frames(
         self,
         video_path: str,
-        video_id: Optional[str] = None
+        video_id: Optional[str] = None,
+        loop_offset: float = 0.0,
     ) -> List[VideoFrame]:
         """
         Extract and process frames from video file.
@@ -129,7 +133,7 @@ class VideoProcessor:
             
             # Extract frame at target interval
             if frame_count % frame_interval == 0:
-                timestamp = frame_count / fps
+                timestamp = frame_count / fps + loop_offset
                 
                 # Resize to CLIP input size (224x224)
                 # Why resize here? Reduces memory footprint before batching
@@ -191,7 +195,7 @@ class VideoProcessor:
         
         # Generate embeddings in batches
         # Why batch? CLIP's CNN is optimized for batch processing (GPU parallelization)
-        batch_size = 32  # Fits in ~2GB GPU memory for ViT-B/32
+        batch_size = 8  # Conservative batch for edge hardware; increase on server GPUs
         all_embeddings = []
         
         for i in range(0, len(pil_images), batch_size):

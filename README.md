@@ -1,279 +1,201 @@
-# 🛡️ VisionGuard - Edge AI Video Compliance Agent
+<!-- VisionGuard README -->
+<div align="center">
 
-**Zero-Shot Safety Violation Detection using CLIP + Moondream2**
+# 🛡️ VisionGuard
 
-A production-grade AI system that detects safety violations in video footage using natural language queries—no training required. Optimized for Apple Silicon with MPS acceleration.
+**Zero-Shot Edge AI Safety Compliance Detection**
 
----
+![Python](https://img.shields.io/badge/python-3.10%2B-blue?style=flat-square)
+![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)
+![Platform](https://img.shields.io/badge/platform-Mac%20%7C%20Linux%20%7C%20Windows-lightgrey?style=flat-square)
+![GPU](https://img.shields.io/badge/GPU-CUDA%20%7C%20Apple%20MPS%20%7C%20CPU-orange?style=flat-square)
 
-## 🎯 Overview
+Detect PPE violations, forklift hazards, and safety breaches in video footage using  
+**CLIP embeddings** → **contrastive filtering** → **Moondream2 VLM verification** — no labelled training data required.
 
-VisionGuard enables safety managers to find violations by simply describing them in plain English:
-- *"person not wearing hard hat"*
-- *"worker without safety vest"*
-- *"forklift in restricted area"*
-
-**Key Features:**
-- ✅ **Zero-Shot Detection** - No training data needed
-- ✅ **Natural Language Queries** - Describe violations in plain English
-- ✅ **Edge Optimized** - Runs locally on Mac (Apple Silicon)
-- ✅ **Fast Search** - Sub-50ms vector search on 10+ hours of footage
-- ✅ **Cyberpunk UI** - Beautiful Streamlit dashboard
+</div>
 
 ---
 
-## 🏗️ Architecture
+## Architecture
 
 ```
-┌─────────────────────────────────────────────────────────┐
-│                    VIDEO INPUT                          │
-│                  (MP4, AVI, MOV)                        │
-└────────────────────┬────────────────────────────────────┘
-                     │
-                     ▼
-┌─────────────────────────────────────────────────────────┐
-│  PHASE 1: Visual Cortex (src/ingest.py)                │
-│  • Extract frames @ 0.5fps (downsample 60x)             │
-│  • Resize to 224x224                                    │
-│  • CLIP embedding generation (512-dim vectors)          │
-└────────────────────┬────────────────────────────────────┘
-                     │
-                     ▼
-┌─────────────────────────────────────────────────────────┐
-│  PHASE 2: Memory (src/db.py)                           │
-│  • LanceDB vector storage                               │
-│  • IVF-PQ index for fast ANN search                    │
-│  • Schema: vector + timestamp + base64 frame            │
-└────────────────────┬────────────────────────────────────┘
-                     │
-                     ▼
-┌─────────────────────────────────────────────────────────┐
-│  PHASE 3: Judge (src/reasoning.py)                     │
-│  • Moondream2 VLM verification                          │
-│  • Strict YES/NO prompt engineering                     │
-│  • Confidence scoring                                   │
-└────────────────────┬────────────────────────────────────┘
-                     │
-                     ▼
-┌─────────────────────────────────────────────────────────┐
-│  PHASE 4: Command Center (app.py)                      │
-│  • Streamlit dashboard (dark mode)                      │
-│  • 4-step workflow: Ingest → Search → Verify → Alert   │
-│  • Violation display with timestamps                    │
-└─────────────────────────────────────────────────────────┘
+Video / Webcam / RTSP
+         │
+         ▼  0.5 fps extraction
+  ┌─────────────┐
+  │  CLIP       │  512-dim embeddings (ViT-B/32)
+  │  Embeddings │
+  └──────┬──────┘
+         │ cosine search
+         ▼
+  ┌─────────────┐
+  │  LanceDB    │  Embedded vector DB (no server)
+  │  (IVF-PQ)   │
+  └──────┬──────┘
+         │ top-K candidates
+         ▼
+  ┌──────────────────────┐
+  │  Contrastive Scoring │  "The Duel" — violation vs. safe query gap
+  │  (CLIP dual-embed)   │
+  └──────┬───────────────┘
+         │ passed frames
+         ▼
+  ┌──────────────────────┐
+  │  YOLOv8n             │  Person bounding boxes (optional)
+  │  Person Detection    │
+  └──────┬───────────────┘
+         │
+         ▼
+  ┌──────────────────────┐
+  │  Moondream2 VLM      │  Final yes/no violation verdict + reasoning
+  │  (dynamic question)  │
+  └──────┬───────────────┘
+         │
+         ▼
+  Alert (Slack / Email) + Report (PDF / CSV) + Analytics (SQLite)
 ```
 
 ---
 
-## 🚀 Quick Start
+## Quickstart
 
-### Prerequisites
-- macOS with Apple Silicon (M1/M2/M3)
-- Python 3.9+
-- 5GB free disk space (for models)
-
-### Installation
-
+### Mac (Apple Silicon)
 ```bash
-# Clone the repository
+git clone https://github.com/your-username/VectorGaze.git
 cd VectorGaze
-
-# Create virtual environment
-python3 -m venv venv
-source venv/bin/activate
-
-# Install dependencies
+python -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
-```
-
-### Run the App
-
-```bash
+python check_setup.py        # verify everything is ready
 streamlit run app.py
 ```
 
-The dashboard will open at `http://localhost:8501`
+### Linux (NVIDIA GPU)
+```bash
+# Same as above — torch auto-detects CUDA, no code changes needed
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+### Windows
+```powershell
+python -m venv venv; .\venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+### Docker
+```bash
+docker compose up
+# Open http://localhost:8501
+```
 
 ---
 
-## 📖 Usage
+## Features
 
-### Step 1: Upload Video
-- Click the sidebar **"Upload Video"** button
-- Select a factory safety video (MP4, AVI, or MOV)
-
-### Step 2: Process Video
-- Click **"▶️ Process Video & Extract Features"**
-- Wait for frame extraction (0.5fps) and embedding generation
-
-### Step 3: Search for Violations
-- Enter a safety rule (e.g., "person not wearing hard hat")
-- Click **"🎯 Search for Violation Candidates"**
-
-### Step 4: Review Results
-- View detected violations with:
-  - ⏱️ Timestamp
-  - 🎯 VLM Confidence Score
-  - 📊 Semantic Similarity Score
+| Feature | Description |
+|---|---|
+| **Zero-shot detection** | Describe any safety rule in plain English — no labelling needed |
+| **Contrastive scoring** | Dual-query "duel" eliminates false positives |
+| **Moondream2 VLM** | Final verification with natural-language reasoning |
+| **YOLOv8n bounding boxes** | Person detection overlaid on violation frames |
+| **Multi-query** | Run up to 4 safety rules simultaneously, colour-coded |
+| **Live feeds** | Webcam, RTSP streams, or looped video simulation |
+| **Temporal deduplication** | Configurable cooldown suppresses repeat alerts |
+| **Slack / Email alerts** | Webhook + SMTP notifications with frame thumbnail |
+| **PDF + CSV export** | Full audit report with screenshots and scores |
+| **Analytics dashboard** | Violation trends, query breakdown, session history |
+| **Cross-platform GPU** | CUDA → MPS → CPU auto-selection |
 
 ---
 
-## 🧠 How It Works
-
-### Why 0.5fps Frame Extraction?
-Safety violations are **sustained actions** (e.g., not wearing PPE for 10+ seconds), not split-second events. Downsampling to 0.5fps reduces compute by 60x while maintaining detection accuracy.
-
-### Why CLIP?
-CLIP is trained on 400M image-text pairs, enabling **zero-shot classification**. Text queries and images share the same embedding space, allowing semantic search without training.
-
-### Why Moondream2?
-Moondream2 is a small (1.6B param) vision-language model that runs efficiently on laptops. It provides **reasoning capabilities** to verify whether frames truly contain violations.
-
-### Why LanceDB?
-- **Embedded** (no server required)
-- **Multi-modal** (stores vectors + images natively)
-- **Fast** (IVF-PQ index for sub-50ms search)
-- **Disk-based** (scales beyond memory)
-
----
-
-## 🎨 Tech Stack
-
-| Component       | Technology              | Purpose                          |
-|----------------|-------------------------|----------------------------------|
-| **Frontend**   | Streamlit               | Web dashboard                    |
-| **Vision AI**  | CLIP ViT-B-32           | Image embeddings                 |
-| **Reasoning**  | Moondream2              | Visual language model            |
-| **Database**   | LanceDB                 | Vector storage + search          |
-| **Acceleration** | MPS (Metal)           | GPU acceleration on Mac          |
-| **CV Library** | OpenCV                  | Video processing                 |
-
----
-
-## 📁 Project Structure
+## Example Queries
 
 ```
-VectorGaze/
-├── app.py                  # Streamlit dashboard
+# PPE Compliance
+worker with bare head (no hard hat)
+person without safety vest
+
+# Forklift Safety
+person standing in forklift path
+forklift operating near pedestrians
+
+# Emergency Preparedness
+blocked emergency exit door
+fire exit obstructed by boxes
+
+# Fire Hazard
+open flame near flammable material
+smoke visible inside building
+```
+
+> **Tip:** Describe what IS visible, not what's missing. CLIP understands
+> `"worker with bare head"` better than `"worker without helmet"`.
+
+---
+
+## Configuration Reference
+
+| Setting | Default | Description |
+|---|---|---|
+| Contrastive gap threshold | `0.05` | Higher = stricter filter |
+| Candidate frames | `5` | CLIP top-K before VLM |
+| Dedup cooldown | `10 s` | Suppress duplicate alerts |
+| Loop speed | `1.0×` | 0.5×–4× playback for loop mode |
+| YOLOv8 boxes | On | Person bounding box overlay |
+| Moondream2 VLM | On | Final VLM verification gate |
+
+---
+
+## Development
+
+```bash
+pip install -r requirements-dev.txt
+
+# Run fast tests (no model download)
+pytest tests/test_db.py tests/test_reasoning.py -v
+
+# Lint
+ruff check src/ tests/ app.py
+
+# Full test suite (downloads CLIP ~1.7 GB first time)
+pytest tests/ -v
+```
+
+---
+
+## Project Structure
+
+```
+VisionGuard/
+├── app.py                   # Streamlit orchestration layer
 ├── src/
-│   ├── ingest.py          # VideoProcessor (frame extraction + CLIP)
-│   ├── db.py              # VectorMemory (LanceDB wrapper)
-│   └── reasoning.py       # SafetyJudge (Moondream2 VLM)
-├── data/
-│   ├── lancedb/           # Vector database storage
-│   └── temp_*.mp4         # Temporary video files
-├── requirements.txt       # Python dependencies
-└── README.md             # This file
+│   ├── ingest.py            # VideoProcessor (CLIP frame extraction)
+│   ├── db.py                # VectorMemory (LanceDB)
+│   ├── reasoning.py         # SafetyJudge (Moondream2 VLM)
+│   ├── device_utils.py      # Cross-platform GPU detection
+│   ├── live_feed.py         # Threaded webcam/RTSP/loop capture
+│   ├── detection.py         # YOLOv8n + temporal deduplication
+│   ├── alerts.py            # Slack webhook + email (SMTP)
+│   ├── reports.py           # PDF (reportlab) + CSV export
+│   └── analytics.py         # SQLite session/violation history
+├── tests/                   # pytest test suite
+├── check_setup.py           # Pre-launch verification script
+├── Dockerfile
+├── docker-compose.yml
+├── requirements.txt
+└── requirements-dev.txt
 ```
 
 ---
 
-## ⚙️ Configuration
+## Contributing
 
-### Adjust Frame Rate
-Edit `src/ingest.py`:
-```python
-self.fps_target = 0.5  # Change to 1.0 for 1fps, etc.
-```
-
-### Change Models
-Edit model IDs in respective files:
-- **CLIP**: `src/ingest.py` → `model_name="clip-ViT-B-32"`
-- **VLM**: `src/reasoning.py` → `model_id="vikhyatk/moondream2"`
-
-### Database Location
-Edit `src/db.py`:
-```python
-VectorMemory(db_path="./data/lancedb")
-```
-
----
-
-## 🧪 Testing
-
-### Test Individual Components
-
-```bash
-# Test VideoProcessor
-python src/ingest.py
-
-# Test VectorMemory
-python src/db.py
-
-# Test SafetyJudge
-python src/reasoning.py
-```
-
-### Sample Queries
-
-```
-✅ "person not wearing hard hat"
-✅ "worker without safety vest"
-✅ "forklift in restricted area"
-✅ "unattended machinery"
-✅ "blocked emergency exit"
-✅ "improper lifting technique"
-```
-
----
-
-## 🎯 Performance Benchmarks
-
-**Hardware:** M1 Max, 32GB RAM
-
-| Task                  | Time per Frame | Total (5-min video) |
-|-----------------------|----------------|---------------------|
-| Frame Extraction      | ~0.07s         | ~10s                |
-| CLIP Embedding        | ~0.1s (batch)  | ~15s                |
-| Vector Search         | <50ms          | <1s                 |
-| VLM Verification      | ~1.0s          | ~5s (top-5)         |
-| **End-to-End**        | —              | **~30-40s**         |
-
----
-
-## 🚨 Troubleshooting
-
-### MPS Not Available
-If you see `⚠ MPS unavailable, using CPU`:
-- Ensure you're on macOS with Apple Silicon
-- Update to latest PyTorch: `pip install --upgrade torch`
-
-### Model Download Fails
-```bash
-# Pre-download models manually
-python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('clip-ViT-B-32')"
-python -c "from transformers import AutoModelForCausalLM; AutoModelForCausalLM.from_pretrained('vikhyatk/moondream2', revision='2024-08-26', trust_remote_code=True)"
-```
-
-### LanceDB Index Error
-If `⚠ Table too small for IVF-PQ index`:
-- This is normal for <256 frames
-- System automatically falls back to brute-force search (still fast for small datasets)
-
----
-
-## 🎓 Use Cases
-
-- **Manufacturing Safety** - Detect PPE violations in factory footage
-- **Construction Sites** - Monitor hard hat and vest compliance
-- **Warehouse Operations** - Identify unsafe forklift operations
-- **Compliance Audits** - Automated review of safety footage
-- **Incident Investigation** - Quickly find specific scenarios in hours of footage
-
----
-
-## 📝 License
-
-This project is created for educational and portfolio purposes.
-
----
-
-## 🙏 Acknowledgments
-
-- **OpenAI CLIP** - Zero-shot image classification
-- **Moondream2** (vikhyatk) - Efficient vision-language model
-- **LanceDB** - Modern vector database
-- **Streamlit** - Rapid dashboard development
+1. Fork the repo and create a branch
+2. Add tests for new features (`tests/`)
+3. Run `ruff check` and `pytest` before opening a PR
+4. PRs welcome for: new VLM backends, additional alert channels, camera integrations
 
 ---
 
@@ -285,4 +207,6 @@ Student @ Indiana University
 
 ---
 
-**Built with ❤️ for safer workplaces**
+## License
+
+MIT
